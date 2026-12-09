@@ -21,16 +21,27 @@ Abra o site publicado no Cloudflare Pages (ou abra `index.html` no navegador).
    - Contas: empresa, categoria, recorrência e código de barras/Pix com botão
      de copiar.
 
-## Limites honestos desta versão
+## Sincronização pelo código familiar
 
-- **Os dados ficam salvos apenas neste navegador (localStorage).**
-  Não há sincronização entre aparelhos nesta versão estática e nenhum dado
-  é enviado para servidor algum.
-- Para ver as mesmas finanças em outro aparelho, use o mesmo navegador/
-  aparelho, ou use o código familiar no app completo.
-- As senhas são guardadas apenas como hash (SHA-256) no navegador.
-  Não coloque senhas reais de outros serviços aqui.
+- As finanças de cada família são sincronizadas pela nuvem: um Worker
+  Cloudflare (`financas-sync`) guarda um documento por código familiar
+  no KV `financas-families`. Quem digitar o mesmo código familiar em
+  outro aparelho baixa os mesmos itens ao entrar, ao trocar de aba e
+  a cada 30 segundos; ao adicionar, pagar ou excluir um item, o aparelho
+  envia a lista atualizada para a nuvem.
+- O navegador também guarda uma cópia local (localStorage) para abrir
+  mesmo sem internet; quando há conexão, a cópia da nuvem é a referência.
+- **Quem souber o código familiar vê os dados daquela família** — o
+  código é a chave de acesso, por desenho. Não compartilhe o código
+  com quem não deve ver as finanças.
+- O login por e-mail continua sendo só local (neste navegador): a senha
+  é guardada apenas como hash (SHA-256) no navegador. Não coloque
+  senhas reais de outros serviços aqui.
 - Este repositório começa **vazio, sem nenhum dado financeiro real**.
+
+Backend (arquivos neste repositório):
+- `worker.js` — código do Worker de sincronização (endpoints
+  `GET/PUT/DELETE /api/family/XXXX-XXXX` e `GET /api/health`).
 
 ## Publicação
 

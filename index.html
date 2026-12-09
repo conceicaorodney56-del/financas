@@ -127,7 +127,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font
         <div class="code-box"><div class="code" id="recoveryCode"></div><p>Anote em um lugar seguro e não compartilhe.</p></div>
         <button class="btn btn-yellow" onclick="enterApp()">Já anotei — entrar no app</button>
       </div>
-      <p class="note">Versão para Cloudflare Pages: os dados ficam salvos neste navegador (localStorage). Não há sincronização entre aparelhos nesta versão — para ver as mesmas finanças em outro aparelho, use o mesmo navegador/aparelho ou o código familiar no app completo.</p>
+      <p class="note">Versão para Cloudflare Pages: as finanças da família são sincronizadas pelo código familiar. Quem entrar com o mesmo código em outro aparelho vê os mesmos itens. Os dados também ficam guardados neste navegador para abrir mesmo sem internet.</p>
     </div>
   </div>
 </div>
@@ -184,6 +184,8 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font
         <input id="accName" type="text">
         <button class="btn btn-blue btn-sm" style="margin-top:10px" onclick="saveName()">Salvar nome</button>
         <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="logout()">Sair</button>
+        <div id="syncStatus" style="font-size:13px;color:var(--muted);margin-top:12px">Sincronização: —</div>
+        <button class="btn btn-blue btn-sm" style="margin-top:10px" onclick="manualSync()">Sincronizar agora</button>
       </div>
       <div class="card"><h2>Família conectada</h2>
         <div id="familyInfo"></div>
@@ -206,7 +208,7 @@ footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font
       </div>
     </section>
   </main>
-  <footer>Finanças — versão estática para Cloudflare Pages. Dados salvos apenas neste navegador (localStorage). Sem sincronização entre aparelhos nesta versão e sem envio de dados para nenhum servidor.</footer>
+  <footer>Finanças — versão para Cloudflare Pages. As finanças são sincronizadas pelo código familiar (servidor Cloudflare). Quem souber o código familiar vê os dados daquela família.</footer>
 </div>
 
 <script>
@@ -225,6 +227,57 @@ const getAccounts=()=>DB.get('accounts',[]), setAccounts=a=>DB.set('accounts',a)
 const getFamilies=()=>DB.get('families',[]), setFamilies=f=>DB.set('families',f);
 const getItems=()=>DB.get('items',[]), setItems=i=>DB.set('items',i);
 const getEvents=()=>DB.get('events',[]), setEvents=e=>DB.set('events',e);
+/* ================= Cloud sync (family code) ================= */
+const SYNC_URL='https://financas-sync.conceicaorodney56.workers.dev';
+let lastCloudUpdatedAt=0, syncBusy=false;
+function setSyncStatus(t){const el=$('syncStatus');if(el)el.textContent='Sincronização: '+t}
+async function cloudGet(code){
+  try{const r=await fetch(SYNC_URL+'/api/family/'+encodeURIComponent(code));if(r.status===404)return null;if(!r.ok)return null;return await r.json()}catch(e){return null}
+}
+async function cloudPut(code,doc){
+  try{const r=await fetch(SYNC_URL+'/api/family/'+encodeURIComponent(code),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});return r.ok}catch(e){return false}
+}
+function mergeItems(cloudItems,localItems){
+  const byId=new Map(); (cloudItems||[]).forEach(i=>{if(i&&i.id)byId.set(i.id,i)}); (localItems||[]).forEach(i=>{if(i&&i.id)byId.set(i.id,i)}); return [...byId.values()];
+}
+function mergeEvents(cloudEvents,localEvents){
+  const seen=new Set(), out=[]; (cloudEvents||[]).concat(localEvents||[]).forEach(e=>{if(e&&e.id&&!seen.has(e.id)){seen.add(e.id);out.push(e)}}); return out.slice(0,100);
+}
+function otherFamilyItems(code){return getItems().filter(i=>i.familyCode!==code)}
+async function pullFamily(){
+  const fam=currentFamily(); if(!fam||syncBusy) return false;
+  syncBusy=true;
+  try{
+    const doc=await cloudGet(fam.code);
+    if(!doc){ // family exists only on this device yet: upload it so others can join
+      setSyncStatus('enviando dados desta família para a nuvem…');
+      const ok=await cloudPut(fam.code,{name:fam.name,items:familyItems(),events:getEvents()});
+      setSyncStatus(ok?'sincronizado':'sem conexão — dados só neste aparelho');
+      return ok;
+    }
+    lastCloudUpdatedAt=doc.updatedAt||0;
+    const fams=getFamilies(); const ex=fams.find(f=>f.code===fam.code);
+    if(ex){ex.name=doc.name||ex.name; setFamilies(fams)} else setFamilies([...fams,{code:fam.code,name:doc.name||fam.name,createdAt:todayISO()}]);
+    setItems([...otherFamilyItems(fam.code),...mergeItems(doc.items||[],familyItems())]);
+    setEvents(mergeEvents(doc.events||[],getEvents()));
+    setSyncStatus('sincronizado');
+    renderAll();
+    return true;
+  }catch(e){ setSyncStatus('sem conexão — dados só neste aparelho'); return false; }
+  finally{ syncBusy=false; }
+}
+async function pushFamily(){
+  const fam=currentFamily(); if(!fam) return false;
+  // Pull-merge first so an item added on another device is not lost by this push.
+  const cloud=await cloudGet(fam.code);
+  let items=familyItems(), events=getEvents();
+  if(cloud){ items=mergeItems(cloud.items||[],items); events=mergeEvents(cloud.events||[],events); setItems([...otherFamilyItems(fam.code),...items]); setEvents(events); }
+  const ok=await cloudPut(fam.code,{name:fam.name,items:items,events:events});
+  setSyncStatus(ok?'sincronizado':'sem conexão — será sincronizado depois');
+  return ok;
+}
+async function manualSync(){ setSyncStatus('sincronizando…'); await pullFamily(); renderAll(); }
+
 let session=DB.get('session',null);
 const currentAccount=()=>session?getAccounts().find(a=>a.email===session.email):null;
 const currentFamily=()=>{const a=currentAccount();if(!a||!a.familyCode)return null;return getFamilies().find(f=>f.code===a.familyCode)||null};
@@ -252,6 +305,7 @@ async function doSignup(){
   session={email,token:uid()+uid()}; DB.set('session',session);
   $('recoveryCode').textContent=code;
   $('authForms').classList.add('hidden'); $('recoveryView').classList.remove('hidden');
+  pushFamily();
 }
 async function doLogin(){
   const email=$('loginEmail').value.trim().toLowerCase(), pass=$('loginPass').value;
@@ -271,7 +325,7 @@ async function doForgot(){
   msg('authMsg','Senha redefinida. Seu novo código de recuperação é <b>'+acc.recoveryCode+'</b> — anote, o antigo não vale mais. Agora entre com a nova senha.',true);
 }
 function logout(){session=null;DB.set('session',null);location.reload()}
-function enterApp(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); initTabs(); renderAll(); }
+function enterApp(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); initTabs(); renderAll(); pullFamily(); setInterval(()=>{if(!$('appView').classList.contains('hidden')&&!document.hidden)pullFamily()},30000); }
 /* ================= Tabs ================= */
 const TABS=[['visao','Visão geral'],['contas','Contas'],['emprestimos','Empréstimos'],['cartoes','Cartões'],['adicionar','Adicionar'],['nosdois','Nós dois'],['conectar','Conectar']];
 function initTabs(){
@@ -282,6 +336,7 @@ function switchTab(k){
   document.querySelectorAll('#tabNav button').forEach(b=>b.classList.toggle('active',b.dataset.t===k));
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==k));
   renderAll();
+  if(k==='visao'||k==='nosdois'||k==='conectar') pullFamily();
 }
 /* ================= Items ================= */
 function familyItems(){const f=currentFamily();if(!f)return[];return getItems().filter(i=>i.familyCode===f.code)}
@@ -311,11 +366,12 @@ function saveItem(){
     closeDay:$('fCloseDay')?$('fCloseDay').value.trim():'',limit:parseMoney($('fLimit')?$('fLimit').value:''),totalValue:parseMoney($('fTotalValue')?$('fTotalValue').value:''),
     cur:parseInt(($('fCur')||{}).value||'1',10),tot:parseInt(($('fTot')||{}).value||'1',10)};
   setItems([...getItems(),item]); logEvent('adicionou · '+title+' — '+BRL(value));
+  pushFamily();
   msg('addMsg','Salvo! Item adicionado à lista da família.',true);
   renderAddFields(); renderAll();
 }
-function togglePaid(id){const items=getItems();const it=items.find(i=>i.id===id);if(!it)return;it.paid=!it.paid;it.paidBy=it.paid?currentAccount().name:'';setItems(items);logEvent((it.paid?'marcou como pago':'reabriu')+' · '+it.title+' — '+BRL(it.value));renderAll()}
-function deleteItem(id){if(!confirm('Excluir este item?'))return;const items=getItems();const it=items.find(i=>i.id===id);setItems(items.filter(i=>i.id!==id));if(it)logEvent('excluiu · '+it.title);renderAll()}
+function togglePaid(id){const items=getItems();const it=items.find(i=>i.id===id);if(!it)return;it.paid=!it.paid;it.paidBy=it.paid?currentAccount().name:'';setItems(items);logEvent((it.paid?'marcou como pago':'reabriu')+' · '+it.title+' — '+BRL(it.value));pushFamily();renderAll()}
+function deleteItem(id){if(!confirm('Excluir este item?'))return;const items=getItems();const it=items.find(i=>i.id===id);setItems(items.filter(i=>i.id!==id));if(it)logEvent('excluiu · '+it.title);pushFamily();renderAll()}
 function copyText(t,btn){navigator.clipboard&&navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='Copiado!';setTimeout(()=>btn.textContent=o,1500)}}
 /* ================= Render ================= */
 function itemCard(i){
@@ -366,18 +422,25 @@ function renderAll(){
 /* ================= Conectar ================= */
 function copyFamilyCode(){const f=currentFamily();if(f)copyText(f.code,event.target)}
 function saveName(){const n=$('accName').value.trim();if(!n)return;const accs=getAccounts();const a=accs.find(x=>x.email===currentAccount().email);a.name=n;setAccounts(accs);renderAll();alert('Nome salvo.')}
-function joinFamily(){
+async function joinFamily(){
   const code=$('joinCode').value.trim().toUpperCase().replace(/\s/g,'');
-  const fam=getFamilies().find(f=>f.code===code);
-  if(!fam) return msg('joinMsg','Código não encontrado. Confira e tente de novo.');
+  if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return msg('joinMsg','Código inválido. Use o formato XXXX-XXXX.');
+  msg('joinMsg','Procurando a família…',true);
+  const cloud=await cloudGet(code);
+  let fam=getFamilies().find(f=>f.code===code);
+  if(!cloud&&!fam) return msg('joinMsg','Código não encontrado. Confira e tente de novo.');
+  if(cloud&&!fam){ setFamilies([...getFamilies(),{code:code,name:cloud.name||'Família',createdAt:todayISO()}]); }
   const accs=getAccounts();const a=accs.find(x=>x.email===currentAccount().email);a.familyCode=code;setAccounts(accs);
+  if(cloud){ setItems([...otherFamilyItems(code),...mergeItems(cloud.items||[],[])]); setEvents(mergeEvents(cloud.events||[],getEvents())); lastCloudUpdatedAt=cloud.updatedAt||0; }
   logEvent('conectou-se à família '+code);
+  pushFamily();
   msg('joinMsg','Conectado à família '+code+'.',true); renderAll();
 }
 function createFamily(){
   const code=randCode(2); const acc=currentAccount();
   setFamilies([...getFamilies(),{code,name:acc.name+' & família',createdAt:todayISO()}]);
   const accs=getAccounts();const a=accs.find(x=>x.email===acc.email);a.familyCode=code;setAccounts(accs);
+  pushFamily();
   renderAll(); alert('Família nova criada. Código: '+code);
 }
 async function regenRecovery(){
