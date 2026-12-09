@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Finanças — Rodney &amp; Sabrina</title>
+<style>
+:root{--pb-blue:#118DFF;--pb-navy:#12239E;--pb-teal:#0E7C7B;--pb-yellow:#F2C811;--ink:#252423;--muted:#605E5C;--bg:#F3F2F1;--card:#fff;--border:#EDEBE9;--red:#D13438;--green:#107C10}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:15px;padding:10px 12px;border:1px solid #C8C6C4;border-radius:6px;width:100%;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--pb-blue);outline-offset:1px}
+label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:14px 0 5px}
+.hidden{display:none!important}
+/* Auth */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:#fff;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,.12);max-width:420px;width:100%;overflow:hidden}
+.auth-top{background:var(--ink);color:#fff;padding:24px;border-top:6px solid var(--pb-yellow)}
+.auth-top h1{font-size:24px}
+.auth-top p{color:#C8C6C4;font-size:14px;margin-top:4px}
+.auth-body{padding:24px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:8px}
+.auth-tabs button{flex:1;padding:10px;border:1px solid var(--border);background:var(--bg);border-radius:6px;font-weight:600}
+.auth-tabs button.active{background:var(--pb-yellow);border-color:var(--pb-yellow)}
+.btn{display:inline-block;border:none;border-radius:6px;padding:12px 18px;font-weight:600;font-size:15px}
+.btn-yellow{background:var(--pb-yellow);color:var(--ink);width:100%;margin-top:18px}
+.btn-blue{background:var(--pb-blue);color:#fff}
+.btn-ghost{background:#fff;border:1px solid #C8C6C4;color:var(--ink)}
+.btn-danger{background:#fff;border:1px solid var(--red);color:var(--red)}
+.btn-sm{padding:8px 12px;font-size:13px;width:auto;margin-top:0}
+.link{background:none;border:none;color:var(--pb-blue);font-size:14px;padding:8px 0;text-decoration:underline}
+.error{background:#FDE7E9;color:var(--red);border-radius:6px;padding:10px 12px;font-size:14px;margin-top:12px}
+.ok{background:#DFF6DD;color:var(--green);border-radius:6px;padding:10px 12px;font-size:14px;margin-top:12px}
+.code-box{background:var(--bg);border:2px dashed var(--pb-yellow);border-radius:8px;padding:16px;text-align:center;margin-top:14px}
+.code-box .code{font-size:28px;font-weight:700;letter-spacing:2px}
+.code-box p{font-size:13px;color:var(--muted);margin-top:6px}
+.note{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5}
+/* App */
+header{background:var(--ink);color:#fff;padding:16px 20px;border-top:6px solid var(--pb-yellow)}
+.header-inner{max-width:960px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:22px}
+header .who{font-size:14px;color:#C8C6C4}
+.family-chip{background:#3B3A39;border:1px solid #605E5C;border-radius:6px;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:center}
+.family-chip b{color:var(--pb-yellow);letter-spacing:1px}
+.family-chip button{background:var(--pb-yellow);border:none;border-radius:4px;padding:4px 10px;font-weight:700;font-size:12px;color:var(--ink)}
+main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+nav.tabs button{border:1px solid var(--border);background:#fff;border-radius:6px;padding:9px 14px;font-weight:600;font-size:14px}
+nav.tabs button.active{background:var(--pb-navy);color:#fff;border-color:var(--pb-navy)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border-radius:8px;border-top:5px solid var(--pb-yellow);padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.kpi .lbl{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:.5px}
+.kpi .val{font-size:26px;font-weight:700;margin-top:6px}
+.kpi .sub{font-size:13px;color:var(--muted);margin-top:4px}
+.kpi.warn{border-top-color:var(--red)}
+.kpi.warn .val{color:var(--red)}
+.card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:14px}
+.card h2{font-size:17px;margin-bottom:4px}
+.card .hint{font-size:13px;color:var(--muted);margin-bottom:10px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;color:#fff;text-transform:uppercase}
+.badge.conta{background:var(--pb-blue)}.badge.emprestimo{background:var(--pb-navy)}.badge.cartao{background:var(--pb-teal)}
+.badge.pago{background:var(--green)}.badge.vencido{background:var(--red)}.badge.aberto{background:#8764B8}
+.item{border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:10px}
+.item-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.item-top h3{font-size:16px}
+.item .meta{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6}
+.item .amount{font-size:20px;font-weight:700;white-space:nowrap}
+.item .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.progress{height:8px;background:var(--bg);border-radius:4px;margin-top:8px;overflow:hidden}
+.progress>div{height:100%;background:var(--pb-teal)}
+.empty{color:var(--muted);font-size:14px;padding:14px 0}
+.feed-item{border-bottom:1px solid var(--border);padding:10px 0;font-size:14px}
+.feed-item:last-child{border-bottom:none}
+.feed-item small{color:var(--muted);display:block;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+footer{max-width:960px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-top"><h1>Finanças</h1><p>Rodney &amp; Sabrina — contas, empréstimos e cartões em um só lugar.</p></div>
+    <div class="auth-body">
+      <div id="authForms">
+        <div class="auth-tabs">
+          <button id="tabLogin" class="active" onclick="showAuth('login')">Entrar</button>
+          <button id="tabSignup" onclick="showAuth('signup')">Criar conta</button>
+        </div>
+        <div id="loginForm">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" placeholder="voce@email.com" autocomplete="email">
+          <label for="loginPass">Senha</label>
+          <input id="loginPass" type="password" placeholder="Sua senha" autocomplete="current-password">
+          <button class="btn btn-yellow" onclick="doLogin()">Entrar</button>
+          <button class="link" onclick="showAuth('forgot')">Esqueci minha senha</button>
+        </div>
+        <div id="signupForm" class="hidden">
+          <label for="suName">Seu nome</label>
+          <input id="suName" type="text" placeholder="Ex.: Rodney">
+          <label for="suEmail">E-mail</label>
+          <input id="suEmail" type="email" placeholder="voce@email.com" autocomplete="email">
+          <label for="suPass">Senha</label>
+          <input id="suPass" type="password" placeholder="Crie uma senha" autocomplete="new-password">
+          <button class="btn btn-yellow" onclick="doSignup()">Criar minha conta</button>
+        </div>
+        <div id="forgotForm" class="hidden">
+          <label for="fgEmail">E-mail da conta</label>
+          <input id="fgEmail" type="email" placeholder="voce@email.com">
+          <label for="fgCode">Código de recuperação</label>
+          <input id="fgCode" type="text" placeholder="XXXX-XXXX-XXXX">
+          <label for="fgPass">Nova senha</label>
+          <input id="fgPass" type="password" placeholder="Nova senha">
+          <button class="btn btn-yellow" onclick="doForgot()">Redefinir senha</button>
+          <button class="link" onclick="showAuth('login')">Voltar para entrar</button>
+          <p class="note">O código de recuperação foi mostrado uma única vez quando a conta foi criada. Sem ele e sem estar logado em nenhum aparelho, não é possível redefinir a senha por aqui.</p>
+        </div>
+        <div id="authMsg"></div>
+      </div>
+      <div id="recoveryView" class="hidden">
+        <h2>Conta criada!</h2>
+        <p style="margin-top:8px;font-size:14px">Guarde este código de recuperação. Ele é mostrado <b>uma única vez</b> e é a única forma de redefinir sua senha se você esquecê-la.</p>
+        <div class="code-box"><div class="code" id="recoveryCode"></div><p>Anote em um lugar seguro e não compartilhe.</p></div>
+        <button class="btn btn-yellow" onclick="enterApp()">Já anotei — entrar no app</button>
+      </div>
+      <p class="note">Versão para Cloudflare Pages: os dados ficam salvos neste navegador (localStorage). Não há sincronização entre aparelhos nesta versão — para ver as mesmas finanças em outro aparelho, use o mesmo navegador/aparelho ou o código familiar no app completo.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div><h1>Finanças</h1><div class="who" id="headerWho"></div></div>
+      <div class="family-chip"><span>Código familiar:</span><b id="familyCodeTop">—</b><button onclick="copyFamilyCode()">Copiar</button></div>
+    </div>
+  </header>
+  <main>
+    <nav class="tabs" id="tabNav"></nav>
+
+    <section data-tab="visao">
+      <div class="kpis">
+        <div class="kpi warn"><div class="lbl">Vencido</div><div class="val" id="kpiOverdue">R$ 0,00</div><div class="sub" id="kpiOverdueSub"></div></div>
+        <div class="kpi"><div class="lbl">Vence nos próximos 7 dias</div><div class="val" id="kpiWeek">R$ 0,00</div><div class="sub">Incluindo o que já venceu</div></div>
+        <div class="kpi"><div class="lbl">Já quitado</div><div class="val" id="kpiPaidPct">0%</div><div class="sub" id="kpiPaidSub"></div></div>
+      </div>
+      <div class="card"><h2>Próximos vencimentos</h2><div class="hint">Os itens mais urgentes primeiro.</div><div id="upcomingList"></div></div>
+      <div class="card"><h2>Resumo por tipo</h2><div id="typeSummary"></div></div>
+    </section>
+
+    <section data-tab="contas" class="hidden"><div class="card"><h2>Contas</h2><div class="hint">Contas a pagar: luz, água, internet, condomínio e outras.</div><div id="listContas"></div></div></section>
+    <section data-tab="emprestimos" class="hidden"><div class="card"><h2>Empréstimos</h2><div class="hint">Empréstimos pessoais e financiamentos, com parcelas.</div><div id="listEmprestimos"></div></div></section>
+    <section data-tab="cartoes" class="hidden"><div class="card"><h2>Cartões de crédito</h2><div class="hint">Faturas e compras parceladas no cartão.</div><div id="listCartoes"></div></div></section>
+
+    <section data-tab="adicionar" class="hidden">
+      <div class="card"><h2>Adicionar</h2><div class="hint">Preencha os campos do tipo escolhido. Os campos mudam conforme o tipo.</div>
+        <label for="fType">Tipo</label>
+        <select id="fType" onchange="renderAddFields()">
+          <option value="conta">Conta</option>
+          <option value="emprestimo">Empréstimo</option>
+          <option value="cartao">Cartão de crédito</option>
+        </select>
+        <div id="addFields"></div>
+        <div id="addMsg"></div>
+        <button class="btn btn-yellow" onclick="saveItem()">Salvar</button>
+      </div>
+    </section>
+
+    <section data-tab="nosdois" class="hidden">
+      <div class="card"><h2>Nós dois</h2><div class="hint">Tudo que você e quem compartilha o código familiar adicionarem cai numa lista única.</div><div id="sharedList"></div></div>
+      <div class="card"><h2>Histórico</h2><div id="feedList"></div></div>
+    </section>
+
+    <section data-tab="conectar" class="hidden">
+      <div class="card"><h2>Conectar finanças</h2><div class="hint">Sua conta, sua família e o código que conecta duas ou mais pessoas às mesmas finanças.</div>
+        <label>Conta</label>
+        <div id="accountInfo" style="font-size:15px"></div>
+        <label for="accName">Seu nome</label>
+        <input id="accName" type="text">
+        <button class="btn btn-blue btn-sm" style="margin-top:10px" onclick="saveName()">Salvar nome</button>
+        <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="logout()">Sair</button>
+      </div>
+      <div class="card"><h2>Família conectada</h2>
+        <div id="familyInfo"></div>
+        <div class="code-box"><div class="code" id="familyCodeBig">—</div><p>Compartilhe este código só com quem deve ver estas finanças.</p><button class="btn btn-yellow" style="width:auto" onclick="copyFamilyCode()">Copiar código familiar</button></div>
+      </div>
+      <div class="card"><h2>Conectar a outra família pelo código</h2>
+        <label for="joinCode">Código familiar</label>
+        <input id="joinCode" type="text" placeholder="XXXX-XXXX">
+        <button class="btn btn-blue" style="margin-top:12px" onclick="joinFamily()">Conectar a esta família</button>
+        <div id="joinMsg"></div>
+      </div>
+      <div class="card"><h2>Criar uma família nova</h2>
+        <p style="font-size:14px;color:var(--muted)">Cria uma família vazia, com um código novo. Suas finanças atuais ficam na família anterior.</p>
+        <button class="btn btn-ghost" style="margin-top:12px" onclick="createFamily()">Criar família nova</button>
+      </div>
+      <div class="card"><h2>Código de recuperação</h2>
+        <p style="font-size:14px;color:var(--muted)">Gera um código novo, mostrado uma única vez. O código antigo deixa de valer.</p>
+        <button class="btn btn-ghost" style="margin-top:12px" onclick="regenRecovery()">Gerar novo código de recuperação</button>
+        <div id="regenOut"></div>
+      </div>
+    </section>
+  </main>
+  <footer>Finanças — versão estática para Cloudflare Pages. Dados salvos apenas neste navegador (localStorage). Sem sincronização entre aparelhos nesta versão e sem envio de dados para nenhum servidor.</footer>
+</div>
+
+<script>
+/* ================= Utils ================= */
+const $=id=>document.getElementById(id);
+const BRL=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const todayISO=()=>{const d=new Date();return d.toISOString().slice(0,10)};
+const parseMoney=s=>{if(!s)return null;const n=parseFloat(String(s).replace('R$','').replace(/\./g,'').replace(',','.'));return isNaN(n)?null:n};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const randCode=(groups,chars)=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let out=[];for(let g=0;g<groups;g++){let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];out.push(s)}return out.join('-')};
+async function sha256(str){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+/* ================= Storage ================= */
+const DB={get(k,d){try{return JSON.parse(localStorage.getItem('financas_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('financas_'+k,JSON.stringify(v))}};
+const getAccounts=()=>DB.get('accounts',[]), setAccounts=a=>DB.set('accounts',a);
+const getFamilies=()=>DB.get('families',[]), setFamilies=f=>DB.set('families',f);
+const getItems=()=>DB.get('items',[]), setItems=i=>DB.set('items',i);
+const getEvents=()=>DB.get('events',[]), setEvents=e=>DB.set('events',e);
+let session=DB.get('session',null);
+const currentAccount=()=>session?getAccounts().find(a=>a.email===session.email):null;
+const currentFamily=()=>{const a=currentAccount();if(!a||!a.familyCode)return null;return getFamilies().find(f=>f.code===a.familyCode)||null};
+function logEvent(text){const ev=getEvents();ev.unshift({id:uid(),text,by:currentAccount()?currentAccount().name:'',at:new Date().toLocaleString('pt-BR')});setEvents(ev.slice(0,100))}
+function msg(id,html,ok){$(id).innerHTML=html?`<div class="${ok?'ok':'error'}">${html}</div>`:''}
+/* ================= Auth ================= */
+function showAuth(which){
+  ['login','signup','forgot'].forEach(w=>$('tab'+w[0].toUpperCase()+w.slice(1)).classList.toggle('active',w===which||(which==='forgot'&&w==='login')));
+  $('loginForm').classList.toggle('hidden',which!=='login');
+  $('signupForm').classList.toggle('hidden',which!=='signup');
+  $('forgotForm').classList.toggle('hidden',which!=='forgot');
+  msg('authMsg','');
+}
+async function doSignup(){
+  const name=$('suName').value.trim(), email=$('suEmail').value.trim().toLowerCase(), pass=$('suPass').value;
+  if(!name||!email||!pass) return msg('authMsg','Preencha nome, e-mail e senha.');
+  if(pass.length<4) return msg('authMsg','A senha precisa ter ao menos 4 caracteres.');
+  const accs=getAccounts();
+  if(accs.some(a=>a.email===email)) return msg('authMsg','Já existe uma conta com este e-mail. Use Entrar.');
+  const code=randCode(3);
+  const fam={code:randCode(2),name:name+' & família',createdAt:todayISO()};
+  setFamilies([...getFamilies(),fam]);
+  accs.push({email,name,passHash:await sha256(pass),recoveryCode:code,familyCode:fam.code});
+  setAccounts(accs);
+  session={email,token:uid()+uid()}; DB.set('session',session);
+  $('recoveryCode').textContent=code;
+  $('authForms').classList.add('hidden'); $('recoveryView').classList.remove('hidden');
+}
+async function doLogin(){
+  const email=$('loginEmail').value.trim().toLowerCase(), pass=$('loginPass').value;
+  const acc=getAccounts().find(a=>a.email===email);
+  if(!acc) return msg('authMsg','Conta não encontrada. Crie uma conta.');
+  if(acc.passHash!==await sha256(pass)) return msg('authMsg','Senha incorreta.');
+  session={email,token:uid()+uid()}; DB.set('session',session);
+  enterApp();
+}
+async function doForgot(){
+  const email=$('fgEmail').value.trim().toLowerCase(), code=$('fgCode').value.trim().toUpperCase(), pass=$('fgPass').value;
+  const accs=getAccounts(); const acc=accs.find(a=>a.email===email);
+  if(!acc) return msg('authMsg','Conta não encontrada.');
+  if(acc.recoveryCode!==code) return msg('authMsg','Código de recuperação inválido.');
+  if(pass.length<4) return msg('authMsg','A nova senha precisa ter ao menos 4 caracteres.');
+  acc.passHash=await sha256(pass); acc.recoveryCode=randCode(3); setAccounts(accs);
+  msg('authMsg','Senha redefinida. Seu novo código de recuperação é <b>'+acc.recoveryCode+'</b> — anote, o antigo não vale mais. Agora entre com a nova senha.',true);
+}
+function logout(){session=null;DB.set('session',null);location.reload()}
+function enterApp(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); initTabs(); renderAll(); }
+/* ================= Tabs ================= */
+const TABS=[['visao','Visão geral'],['contas','Contas'],['emprestimos','Empréstimos'],['cartoes','Cartões'],['adicionar','Adicionar'],['nosdois','Nós dois'],['conectar','Conectar']];
+function initTabs(){
+  $('tabNav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" onclick="switchTab('${k}')">${l}</button>`).join('');
+  switchTab('visao');
+}
+function switchTab(k){
+  document.querySelectorAll('#tabNav button').forEach(b=>b.classList.toggle('active',b.dataset.t===k));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==k));
+  renderAll();
+}
+/* ================= Items ================= */
+function familyItems(){const f=currentFamily();if(!f)return[];return getItems().filter(i=>i.familyCode===f.code)}
+function itemStatus(i){if(i.paid)return'Pago';const d=new Date(i.due+'T00:00:00'),t=new Date(todayISO()+'T00:00:00');return d<t?'Vencido':'Em aberto'}
+function renderAddFields(){
+  const t=$('fType').value; let h='';
+  const common=`<div class="grid2"><div><label>Descrição</label><input id="fTitle" placeholder="Ex.: Conta de luz"></div><div><label>Valor (R$)</label><input id="fValue" inputmode="decimal" placeholder="0,00"></div></div>
+  <div class="grid2"><div><label>Vencimento</label><input id="fDue" type="date"></div><div><label>Observação (opcional)</label><input id="fNote" placeholder=""></div></div>`;
+  if(t==='conta') h=common+`<div class="grid2"><div><label>Empresa</label><input id="fCompany" placeholder="Ex.: Cemig, BRCondos"></div><div><label>Categoria</label><select id="fCategory"><option>Moradia</option><option>Energia</option><option>Água</option><option>Internet</option><option>Condomínio</option><option>Saúde</option><option>Transporte</option><option>Outros</option></select></div></div>
+  <div class="grid2"><div><label>Recorrência</label><select id="fRecurrence"><option>Única</option><option>Mensal</option><option>Semanal</option><option>Anual</option></select></div><div><label>Código de barras / Pix (opcional)</label><input id="fBarcode" placeholder="Cole o código"></div></div>`;
+  if(t==='emprestimo') h=common+`<div class="grid2"><div><label>Banco / credor</label><input id="fCompany" placeholder="Ex.: Banco do empréstimo"></div><div><label>Juros (% ao mês, opcional)</label><input id="fInterest" inputmode="decimal" placeholder="0"></div></div>
+  <div class="grid2"><div><label>Parcela atual</label><input id="fCur" type="number" min="1" value="1"></div><div><label>Total de parcelas</label><input id="fTot" type="number" min="1" value="1"></div></div>
+  <div><label>Valor total do empréstimo (opcional)</label><input id="fTotalValue" inputmode="decimal" placeholder="0,00"></div>`;
+  if(t==='cartao') h=common+`<div class="grid2"><div><label>Banco / emissor</label><input id="fCompany" placeholder="Ex.: Banco do cartão"></div><div><label>Final do cartão</label><input id="fLast4" maxlength="4" placeholder="1234"></div></div>
+  <div class="grid2"><div><label>Parcela atual</label><input id="fCur" type="number" min="1" value="1"></div><div><label>Total de parcelas</label><input id="fTot" type="number" min="1" value="1"></div></div>
+  <div class="grid2"><div><label>Dia de fechamento</label><input id="fCloseDay" type="number" min="1" max="31" placeholder="Ex.: 3"></div><div><label>Limite do cartão (opcional)</label><input id="fLimit" inputmode="decimal" placeholder="0,00"></div></div>
+  <div><label>Valor total da compra parcelada (opcional)</label><input id="fTotalValue" inputmode="decimal" placeholder="0,00"></div>`;
+  $('addFields').innerHTML=h;
+}
+function saveItem(){
+  const f=currentFamily(); if(!f) return msg('addMsg','Conecte-se a uma família primeiro, na aba Conectar.');
+  const type=$('fType').value, title=$('fTitle').value.trim(), value=parseMoney($('fValue').value), due=$('fDue').value;
+  if(!title||value===null||!due) return msg('addMsg','Preencha descrição, valor e vencimento.');
+  const item={id:uid(),familyCode:f.code,type,title,value,due,note:$('fNote').value.trim(),paid:false,addedBy:currentAccount().name,createdAt:todayISO(),
+    company:$('fCompany')?$('fCompany').value.trim():'',category:$('fCategory')?$('fCategory').value:'',recurrence:$('fRecurrence')?$('fRecurrence').value:'',
+    barcode:$('fBarcode')?$('fBarcode').value.trim():'',interest:$('fInterest')?$('fInterest').value.trim():'',last4:$('fLast4')?$('fLast4').value.trim():'',
+    closeDay:$('fCloseDay')?$('fCloseDay').value.trim():'',limit:parseMoney($('fLimit')?$('fLimit').value:''),totalValue:parseMoney($('fTotalValue')?$('fTotalValue').value:''),
+    cur:parseInt(($('fCur')||{}).value||'1',10),tot:parseInt(($('fTot')||{}).value||'1',10)};
+  setItems([...getItems(),item]); logEvent('adicionou · '+title+' — '+BRL(value));
+  msg('addMsg','Salvo! Item adicionado à lista da família.',true);
+  renderAddFields(); renderAll();
+}
+function togglePaid(id){const items=getItems();const it=items.find(i=>i.id===id);if(!it)return;it.paid=!it.paid;it.paidBy=it.paid?currentAccount().name:'';setItems(items);logEvent((it.paid?'marcou como pago':'reabriu')+' · '+it.title+' — '+BRL(it.value));renderAll()}
+function deleteItem(id){if(!confirm('Excluir este item?'))return;const items=getItems();const it=items.find(i=>i.id===id);setItems(items.filter(i=>i.id!==id));if(it)logEvent('excluiu · '+it.title);renderAll()}
+function copyText(t,btn){navigator.clipboard&&navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='Copiado!';setTimeout(()=>btn.textContent=o,1500)}}
+/* ================= Render ================= */
+function itemCard(i){
+  const st=itemStatus(i); const badgeCls=st==='Pago'?'pago':st==='Vencido'?'vencido':'aberto';
+  const typeLbl={conta:'Conta',emprestimo:'Empréstimo',cartao:'Cartão'}[i.type];
+  let extra='';
+  if(i.type==='cartao'&&i.tot>1){const pct=Math.round(100*i.cur/i.tot);extra+=`<div>Parcela ${i.cur} de ${i.tot}</div><div class="progress"><div style="width:${pct}%"></div></div>`}
+  if(i.type==='emprestimo'&&i.tot>1)extra+=`<div>Parcela ${i.cur} de ${i.tot}${i.totalValue?` · total ${BRL(i.totalValue)}`:''}${i.interest?` · juros ${esc(i.interest)}% a.m.`:''}</div>`;
+  if(i.type==='conta'&&i.barcode)extra+=`<div>Código/Pix: <code>${esc(i.barcode.slice(0,24))}${i.barcode.length>24?'…':''}</code> <button class="btn btn-ghost btn-sm" onclick="copyText('${esc(i.barcode)}',this)">Copiar</button></div>`;
+  const meta=[i.company?esc(i.company):'',i.category?esc(i.category):'',i.recurrence?('Recorrência: '+esc(i.recurrence)):'',i.last4?('Final '+esc(i.last4)):'',i.closeDay?('Fechamento dia '+esc(i.closeDay)):'',i.limit?('Limite '+BRL(i.limit)):'',i.note?esc(i.note):''].filter(Boolean).join(' · ');
+  return `<div class="item"><div class="item-top"><div><span class="badge ${i.type}">${typeLbl}</span> <span class="badge ${badgeCls}">${st}</span><h3 style="margin-top:8px">${esc(i.title)}</h3><div class="meta">Vence ${new Date(i.due+'T00:00:00').toLocaleDateString('pt-BR')}${meta?' · '+meta:''}${i.addedBy?` · adicionado por ${esc(i.addedBy)}`:''}${i.paidBy?` · pago por ${esc(i.paidBy)}`:''}</div>${extra}</div><div class="amount">${BRL(i.value)}</div></div>
+  <div class="actions"><button class="btn ${i.paid?'btn-ghost':'btn-blue'} btn-sm" onclick="togglePaid('${i.id}')">${i.paid?'Reabrir':'Marcar como pago'}</button><button class="btn btn-danger btn-sm" onclick="deleteItem('${i.id}')">Excluir</button></div></div>`;
+}
+function listHtml(items){return items.length?items.map(itemCard).join(''):'<p class="empty">Nenhum item aqui ainda. Use a aba Adicionar.</p>'}
+function renderAll(){
+  const acc=currentAccount(); if(!acc)return;
+  const fam=currentFamily();
+  $('headerWho').textContent=acc.name+' · '+acc.email;
+  $('familyCodeTop').textContent=fam?fam.code:'—';
+  $('familyCodeBig').textContent=fam?fam.code:'—';
+  const items=familyItems().slice().sort((a,b)=>a.due.localeCompare(b.due));
+  const open=items.filter(i=>!i.paid), paid=items.filter(i=>i.paid);
+  const overdue=open.filter(i=>itemStatus(i)==='Vencido');
+  const weekEnd=new Date(); weekEnd.setDate(weekEnd.getDate()+7);
+  const week=open.filter(i=>new Date(i.due+'T00:00:00')<=weekEnd);
+  const sum=a=>a.reduce((s,i)=>s+i.value,0);
+  $('kpiOverdue').textContent=BRL(sum(overdue));
+  $('kpiOverdueSub').textContent=overdue.length?overdue.length+' item(ns) vencido(s)':'Nada vencido';
+  $('kpiWeek').textContent=BRL(sum(week));
+  const total=items.length, pct=total?Math.round(100*paid.length/total):0;
+  $('kpiPaidPct').textContent=pct+'%';
+  $('kpiPaidSub').textContent=paid.length+' de '+total+' quitado(s)';
+  $('upcomingList').innerHTML=listHtml(open.slice(0,10));
+  const byType={conta:0,emprestimo:0,cartao:0};
+  open.forEach(i=>byType[i.type]+=i.value);
+  $('typeSummary').innerHTML=['conta','emprestimo','cartao'].map(t=>`<div class="feed-item"><b>${{conta:'Contas',emprestimo:'Empréstimos',cartao:'Cartões'}[t]}</b> — ${BRL(byType[t])} em aberto</div>`).join('');
+  $('listContas').innerHTML=listHtml(items.filter(i=>i.type==='conta'));
+  $('listEmprestimos').innerHTML=listHtml(items.filter(i=>i.type==='emprestimo'));
+  $('listCartoes').innerHTML=listHtml(items.filter(i=>i.type==='cartao'));
+  $('sharedList').innerHTML=listHtml(items);
+  const ev=getEvents();
+  $('feedList').innerHTML=ev.length?ev.map(e=>`<div class="feed-item">${esc(e.text)}<small>${esc(e.by)} · ${esc(e.at)}</small></div>`).join(''):'<p class="empty">Nenhuma movimentação ainda.</p>';
+  $('accountInfo').innerHTML='<b>'+esc(acc.email)+'</b><br>'+esc(acc.name);
+  $('accName').value=acc.name;
+  $('familyInfo').innerHTML=fam?('Família: <b>'+esc(fam.name)+'</b><br>Código: <b>'+esc(fam.code)+'</b>'):'Você não está conectado a nenhuma família.';
+  if(!$('addFields').innerHTML) renderAddFields();
+}
+/* ================= Conectar ================= */
+function copyFamilyCode(){const f=currentFamily();if(f)copyText(f.code,event.target)}
+function saveName(){const n=$('accName').value.trim();if(!n)return;const accs=getAccounts();const a=accs.find(x=>x.email===currentAccount().email);a.name=n;setAccounts(accs);renderAll();alert('Nome salvo.')}
+function joinFamily(){
+  const code=$('joinCode').value.trim().toUpperCase().replace(/\s/g,'');
+  const fam=getFamilies().find(f=>f.code===code);
+  if(!fam) return msg('joinMsg','Código não encontrado. Confira e tente de novo.');
+  const accs=getAccounts();const a=accs.find(x=>x.email===currentAccount().email);a.familyCode=code;setAccounts(accs);
+  logEvent('conectou-se à família '+code);
+  msg('joinMsg','Conectado à família '+code+'.',true); renderAll();
+}
+function createFamily(){
+  const code=randCode(2); const acc=currentAccount();
+  setFamilies([...getFamilies(),{code,name:acc.name+' & família',createdAt:todayISO()}]);
+  const accs=getAccounts();const a=accs.find(x=>x.email===acc.email);a.familyCode=code;setAccounts(accs);
+  renderAll(); alert('Família nova criada. Código: '+code);
+}
+async function regenRecovery(){
+  const code=randCode(3); const accs=getAccounts();const a=accs.find(x=>x.email===currentAccount().email);a.recoveryCode=code;setAccounts(accs);
+  $('regenOut').innerHTML=`<div class="code-box"><div class="code">${code}</div><p>Anote agora — mostrado uma única vez. O código antigo não vale mais.</p></div>`;
+}
+/* ================= Init ================= */
+if(session&&currentAccount()){enterApp()}else{showAuth('login')}
+</script>
+</body>
+</html>
