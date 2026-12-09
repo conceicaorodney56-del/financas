@@ -232,7 +232,7 @@ function logEvent(text){const ev=getEvents();ev.unshift({id:uid(),text,by:curren
 function msg(id,html,ok){$(id).innerHTML=html?`<div class="${ok?'ok':'error'}">${html}</div>`:''}
 /* ================= Auth ================= */
 function showAuth(which){
-  ['login','signup','forgot'].forEach(w=>$('tab'+w[0].toUpperCase()+w.slice(1)).classList.toggle('active',w===which||(which==='forgot'&&w==='login')));
+  ['login','signup'].forEach(w=>{const el=$('tab'+w[0].toUpperCase()+w.slice(1));if(el)el.classList.toggle('active',w===which||(which==='forgot'&&w==='login'))});
   $('loginForm').classList.toggle('hidden',which!=='login');
   $('signupForm').classList.toggle('hidden',which!=='signup');
   $('forgotForm').classList.toggle('hidden',which!=='forgot');
