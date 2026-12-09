@@ -37,3 +37,5 @@ Abra o site publicado no Cloudflare Pages (ou abra `index.html` no navegador).
 Site estático (um único `index.html`, sem build). Publicação no
 Cloudflare Pages a partir deste repositório, branch `main`,
 sem comando de build e com diretório de saída `/`.
+
+Site publicado: https://financas-2oo.pages.dev
